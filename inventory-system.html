@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Main Stock Inventory System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#F4F5F7;
+    --surface:#FFFFFF;
+    --surface-alt:#FAFBFC;
+    --border:#E2E5EA;
+    --border-strong:#CBD1DA;
+    --text:#1B2130;
+    --text-muted:#68707E;
+    --primary:#2C5AA0;
+    --primary-dark:#1F4278;
+    --primary-soft:#EAF1FB;
+    --success:#1E8E5A;
+    --success-bg:#E7F5EE;
+    --warning:#B7791F;
+    --warning-bg:#FDF3DF;
+    --danger:#C0392B;
+    --danger-bg:#FBEAE8;
+    --radius:8px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  #app{max-width:1200px;margin:0 auto;padding:24px 20px 60px;}
+
+  header.masthead{
+    display:flex;align-items:center;justify-content:space-between;
+    border-bottom:1px solid var(--border-strong);
+    padding-bottom:16px;margin-bottom:16px;flex-wrap:wrap;gap:8px;
+  }
+  header.masthead h1{
+    font-family:'Inter',sans-serif;font-weight:800;
+    font-size:1.4rem;letter-spacing:-0.01em;margin:0;color:var(--text);
+  }
+  header.masthead .sub{
+    font-family:'Inter',sans-serif;font-size:0.8rem;color:var(--text-muted);margin-top:2px;
+  }
+  header.masthead #clock{font-family:'IBM Plex Mono',monospace;font-size:0.75rem;color:var(--text-muted);}
+
+  .storage-note{
+    font-size:0.78rem;color:var(--text-muted);font-family:'Inter',sans-serif;
+    background:var(--surface-alt);border:1px solid var(--border);padding:9px 12px;border-radius:var(--radius);
+    margin-bottom:16px;
+  }
+
+  nav.tabs{display:flex;flex-wrap:wrap;gap:2px;margin-bottom:16px;border-bottom:1px solid var(--border-strong);}
+  nav.tabs button{
+    font-family:'Inter',sans-serif;font-weight:600;
+    background:transparent;
+    border:none;
+    color:var(--text-muted);
+    padding:10px 16px;
+    cursor:pointer;
+    font-size:0.85rem;
+    border-bottom:2px solid transparent;
+    position:relative; top:1px;
+  }
+  nav.tabs button:hover{color:var(--text);}
+  nav.tabs button.active{
+    color:var(--primary);
+    border-bottom:2px solid var(--primary);
+  }
+  .panel{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:22px;
+    box-shadow:0 1px 2px rgba(16,24,40,0.04);
+  }
+  .panel h2{font-family:'Inter',sans-serif;font-weight:700;color:var(--text);font-size:1.05rem;margin-top:0;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--border);}
+  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:14px;}
+  .field{display:flex;flex-direction:column;gap:5px;}
+  label{font-size:0.72rem;text-transform:uppercase;letter-spacing:0.4px;color:var(--text-muted);font-weight:600;}
+  input, select, textarea{
+    font-family:'Inter',sans-serif;
+    padding:8px 10px;border:1px solid var(--border-strong);border-radius:6px;background:var(--surface);
+    color:var(--text); font-size:0.85rem;
+  }
+  input:focus, select:focus, textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft);}
+  button.btn{
+    font-family:'Inter',sans-serif;font-weight:600;font-size:0.83rem;
+    background:var(--primary);color:#fff;border:none;border-radius:6px;
+    padding:9px 18px;cursor:pointer;letter-spacing:0.1px;
+    transition:background 0.15s ease;
+  }
+  button.btn:hover{background:var(--primary-dark);}
+  button.btn.secondary{background:var(--surface);color:var(--text);border:1px solid var(--border-strong);}
+  button.btn.secondary:hover{background:var(--surface-alt);border-color:var(--text-muted);}
+  button.btn.danger{background:var(--danger);}
+  button.btn.danger:hover{background:#9E2D20;}
+  button.btn:disabled{opacity:0.5;cursor:not-allowed;}
+  button.btn:focus-visible, input:focus-visible, select:focus-visible{outline:2px solid var(--primary);outline-offset:1px;}
+
+  table{width:100%;border-collapse:collapse;font-size:0.85rem;}
+  th{
+    font-family:'Inter',sans-serif;font-size:0.7rem;text-transform:uppercase;letter-spacing:0.4px;font-weight:700;
+    text-align:left;color:var(--text-muted);border-bottom:1px solid var(--border-strong);padding:8px 10px;
+    background:var(--surface-alt);
+  }
+  td{padding:9px 10px;border-bottom:1px solid var(--border);vertical-align:middle;}
+  tr:hover td{background:var(--surface-alt);}
+  .num{font-family:'IBM Plex Mono',monospace;text-align:right;}
+
+  .badge{
+    display:inline-block;font-family:'Inter',sans-serif;font-size:0.7rem;font-weight:700;
+    padding:3px 9px;border-radius:20px;letter-spacing:0.2px;
+  }
+  .badge.ok{background:var(--success-bg);color:var(--success);}
+  .badge.low{background:var(--warning-bg);color:var(--warning);}
+  .badge.out{background:var(--danger-bg);color:var(--danger);}
+
+  .stamp{
+    display:inline-block;font-family:'Inter',sans-serif;font-weight:700;
+    border:1px solid var(--danger);color:var(--danger);
+    padding:3px 9px;border-radius:20px;
+    font-size:0.68rem;letter-spacing:0.3px;text-transform:uppercase;
+    background:var(--danger-bg);
+  }
+  .stamp.out{border-color:var(--danger);color:var(--danger);}
+
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:center;justify-content:space-between;}
+  .search-wrap{display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+  .pill{font-size:0.72rem;font-family:'Inter',sans-serif;font-weight:600;padding:6px 12px;border-radius:20px;border:1px solid var(--border-strong);background:var(--surface);cursor:pointer;color:var(--text-muted);}
+  .pill.active{background:var(--primary);color:#fff;border-color:var(--primary);}
+
+  .low-banner{
+    background:var(--danger-bg);border:1px solid #EFC7C2;color:var(--danger);
+    padding:12px 16px;border-radius:var(--radius);margin-bottom:16px;font-size:0.85rem;font-weight:600;
+    display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;
+  }
+  .empty{padding:34px;text-align:center;color:var(--text-muted);}
+
+  .checklist{max-height:420px;overflow:auto;border:1px solid var(--border);border-radius:var(--radius);}
+  .checklist table{font-size:0.82rem;}
+  .checklist th{position:sticky;top:0;}
+
+  .doc-preview{
+    background:var(--surface);border:1px solid var(--border);padding:32px;margin-top:18px;border-radius:var(--radius);
+    font-family:'Inter',sans-serif;
+    box-shadow:0 1px 3px rgba(16,24,40,0.06);
+  }
+  .doc-preview h3{font-family:'Inter',sans-serif;font-weight:800;font-size:1.25rem;margin:0 0 2px;color:var(--text);letter-spacing:-0.01em;}
+  .doc-head{display:flex;justify-content:space-between;border-bottom:2px solid var(--text);padding-bottom:12px;margin-bottom:18px;flex-wrap:wrap;gap:10px;}
+  .doc-meta{font-size:0.8rem;font-family:'IBM Plex Mono',monospace;}
+  .doc-meta div{margin-bottom:3px;}
+  .sign-row{display:flex;justify-content:space-between;margin-top:48px;gap:20px;flex-wrap:wrap;}
+  .sign-block{flex:1;min-width:180px;text-align:center;}
+  .sign-line{border-top:1px solid var(--text);margin-top:40px;padding-top:5px;font-size:0.74rem;color:var(--text-muted);}
+
+  .modal-bg{position:fixed;inset:0;background:rgba(27,33,48,0.5);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px;}
+  .modal{background:var(--surface);border-radius:var(--radius);padding:22px;max-width:420px;width:100%;border:1px solid var(--border);box-shadow:0 10px 30px rgba(16,24,40,0.15);}
+  .modal h3{font-family:'Inter',sans-serif;font-weight:700;margin-top:0;color:var(--text);}
+
+  .toast{position:fixed;bottom:20px;right:20px;background:var(--text);color:#fff;padding:12px 18px;border-radius:8px;font-size:0.85rem;box-shadow:0 6px 16px rgba(0,0,0,0.2);z-index:100;font-family:'Inter',sans-serif;}
+
+  #printArea{display:none;}
+  @media print{
+    body *{visibility:hidden;}
+    #printArea, #printArea *{visibility:visible;}
+    #printArea{display:block !important;position:absolute;top:0;left:0;width:100%;padding:20px;}
+    body{background:#fff;}
+  }
+  @media (max-width: 700px){
+    .row{flex-direction:column;align-items:stretch;}
+    .doc-head{flex-direction:column;}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="masthead">
+    <div>
+      <h1>Main Stock Inventory System</h1>
+      <div class="sub">Inventory · Stock In/Out · Adjustments · Order Slips · Branch Transmittals</div>
+    </div>
+    <div class="sub" id="clock"></div>
+  </header>
+
+  <div class="storage-note">💾 Your data is saved locally in this browser (this device only). It stays put when you reload the page, but won't appear on other computers or browsers.</div>
+
+  <nav class="tabs" id="tabs"></nav>
+  <div class="panel" id="panelHost"></div>
+</div>
+
+<div id="printArea"></div>
+<div id="modalHost"></div>
+<div id="toastHost"></div>
+
+<script>
+/* =========================================================
+   DATA LAYER
+========================================================= */
+const CATEGORY_MAP = {
+  "Cups, Lids & Straws": ["HOT 12oz","HOT 16oz","COLD 12oz","COLD 16oz","COLD 20oz","HOTLIDS","FLATLIDS","DOMELID","THINSTRAW","BOBBA STRAW","PAPER CUP"],
+  "Syrups & Sauces": ["VANILLA SYRUP","ROASTED ALMOND SYRUP","WHITE CHOCO SYRUP","STRAWBERRY SYRUP","HAZELNUT SYRUP","MACADAMIA","MENTA SYRUP","IRISH CREAM SYRUP","STRAWBERRY FRAISE MONIN","BANANA MONIN","CHOCO SAUCE","CARAMEL SAUCE","B UTTERSCOTH","OYSTER SAUCE","SESAME OIL","JUFRAN","TOMATO SAUCE","TOMATO PASTE","CAESAR DRESSING","HONEY MUSTARD DRESSING","CHIPOTLE"],
+  "Powders & Seasonings": ["VANILLA POWDER","MOCHA POWDER","MATCHA POWDER","FRAPPE B POWDER","CINNAMON","JAVA POWDER","CARAMEL M. POWDER","COCOA POWDER","CINNAMON POWDER","CHICKEN POWDER","LEMONADE POWDER","PINK LEMONADE POWDER","TACO SEASONING","MAGIC SARAP","MAGIC SARAP 800G","BREAD KRUMBS"],
+  "Coffee & Tea Base": ["B2B BEANS","GUJI","COFFEE JELLY","NATA","OATSIDE","HIBISCUS 200G","BUTTERFLY 200G","CAMOMILLLE","BATIROL","CHOCO CHIPS"],
+  "Dairy & Sweeteners": ["DEVONDALE MILK","ARLA","WHITE SUGAR","EVAP","CONDENCE","WHIP CREAM","ALL PURPOSE CREAM","EDEN CHEESE","DM"],
+  "Chargers": ["MOSA CHARGER","SODA CHARGER"],
+  "Food Zone - Pantry": ["CENTURY TUNA","SPAGHETTI","PENNE SR","LINGUINE SR","COOKING OIL 17L","OREO CRUSHED","OREO BISCUITS","BEEF CUBES","SYSU","CASHEW NUTS DICED","POTATO CHIPS"],
+  "Food Zone - Frozen/Chilled": ["BACON","HAM","SHRIMP","NACHOS","CHICKEN BREAST","TORTILLA B.","EGG","EGG TRAY","LABO"],
+  "Take-Out Packaging": ["GREASE PAPER","CAKE T.O","PASTA T.O BLK","PASTA T.O KRF","NACHOS T.O","BREAD T.O","1oz T.O","3oz T.O","DOUBLE T.O","QUAD T.O","SINGLE T.O","HIMALAYAN SALT"],
+  "Paper & Cleaning Supplies": ["WHITE TRASH BAG XXXL","WHITE TRASH BAG XXL","BLACK TRASH BAG XXL","TRASH BAG SMALL","DINNING TISSUE","BATHROOM TISSUE","DISHWASHING","HAND GLOVES","TOOTHPICK","KAMI"],
+  "POS & Office Supplies": ["ZENPOS TP","BANK TP","STICKER TP"]
+};
+
+function buildDefaultProducts(){
+  const items = [];
+  let n = 1;
+  for(const [cat, names] of Object.entries(CATEGORY_MAP)){
+    for(const name of names){
+      items.push({ id:'P'+String(n).padStart(3,'0'), name, category:cat, unit:'pcs', qty:0, reorder:10 });
+      n++;
+    }
+  }
+  return items;
+}
+
+const State = {
+  products: [],
+  transactions: [],
+  counters: { slip:1, trans:1 },
+  branches: ["Branch 1","Branch 2","Branch 3","Branch 4","Warehouse Annex"]
+};
+
+/* =========================================================
+   LOCAL STORAGE (this device/browser only — no server, no database)
+========================================================= */
+const STORAGE_PREFIX = "main_stock_system:";
+
+function storageGet(key, fallback){
+  try{
+    const raw = localStorage.getItem(STORAGE_PREFIX + key);
+    return raw ? JSON.parse(raw) : fallback;
+  }catch(e){ console.error('storage get failed', key, e); return fallback; }
+}
+function storageSet(key, value){
+  try{ localStorage.setItem(STORAGE_PREFIX + key, JSON.stringify(value)); }
+  catch(e){ console.error('storage set failed', key, e); toast('⚠ Could not save — your browser storage may be full or disabled.'); }
+}
+
+async function loadAll(){
+  State.products = await storageGet('products', null);
+  if(!State.products){ State.products = buildDefaultProducts(); await storageSet('products', State.products); }
+  State.transactions = await storageGet('transactions', []);
+  State.counters = await storageGet('counters', { slip:1, trans:1 });
+}
+async function saveProducts(){ await storageSet('products', State.products); }
+async function saveTransactions(){ await storageSet('transactions', State.transactions); }
+async function saveCounters(){ await storageSet('counters', State.counters); }
+
+function uid(prefix){ return prefix + Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+function nowStr(){ const d=new Date(); return d.toLocaleString('en-PH', {year:'numeric',month:'short',day:'2-digit',hour:'2-digit',minute:'2-digit'}); }
+function todayCompact(){ const d=new Date(); return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0'); }
+function status(p){ if(p.qty<=0) return 'out'; if(p.qty<=p.reorder) return 'low'; return 'ok'; }
+function statusLabel(s){ return s==='out'?'OUT OF STOCK':s==='low'?'LOW STOCK':'IN STOCK'; }
+function findProduct(id){ return State.products.find(p=>p.id===id); }
+
+function toast(msg){
+  const host = document.getElementById('toastHost');
+  const el = document.createElement('div');
+  el.className='toast'; el.textContent=msg;
+  host.appendChild(el);
+  setTimeout(()=>el.remove(), 2600);
+}
+
+async function logTransaction(entry){
+  const t = { id:uid('T'), date:new Date().toISOString(), ...entry };
+  State.transactions.unshift(t);
+  await saveTransactions();
+  return t;
+}
+
+/* =========================================================
+   TABS / ROUTER
+========================================================= */
+const TABS = [
+  { id:'inventory', label:'Inventory' },
+  { id:'stockin', label:'Stock In' },
+  { id:'stockout', label:'Stock Out' },
+  { id:'adjust', label:'Adjustment' },
+  { id:'orderslip', label:'Order Slip' },
+  { id:'transmittal', label:'Transmittal' },
+  { id:'log', label:'Activity Log' },
+];
+let currentTab = 'inventory';
+let invFilter = { search:'', category:'All', statusFilter:'All' };
+
+function renderTabs(){
+  const nav = document.getElementById('tabs');
+  nav.innerHTML = TABS.map(t=>`<button data-tab="${t.id}" class="${t.id===currentTab?'active':''}">${t.label}</button>`).join('');
+  nav.querySelectorAll('button').forEach(b=>{
+    b.onclick = ()=>{ currentTab=b.dataset.tab; renderTabs(); renderPanel(); };
+  });
+}
+
+function renderPanel(){
+  const host = document.getElementById('panelHost');
+  const lowCount = State.products.filter(p=>status(p)!=='ok').length;
+  let html = '';
+  if(currentTab==='inventory') html = renderInventory();
+  else if(currentTab==='stockin') html = renderStockForm('in');
+  else if(currentTab==='stockout') html = renderStockForm('out');
+  else if(currentTab==='adjust') html = renderAdjustForm();
+  else if(currentTab==='orderslip') html = renderOrderSlipTab();
+  else if(currentTab==='transmittal') html = renderTransmittalTab();
+  else if(currentTab==='log') html = renderLog();
+  host.innerHTML = html;
+  bindPanelEvents();
+}
+
+/* =========================================================
+   INVENTORY TAB
+========================================================= */
+function renderInventory(){
+  const cats = ['All', ...Object.keys(CATEGORY_MAP)];
+  let list = State.products.filter(p=>{
+    if(invFilter.search && !p.name.toLowerCase().includes(invFilter.search.toLowerCase())) return false;
+    if(invFilter.category!=='All' && p.category!==invFilter.category) return false;
+    if(invFilter.statusFilter!=='All' && status(p)!==invFilter.statusFilter) return false;
+    return true;
+  }).sort((a,b)=>a.name.localeCompare(b.name));
+
+  const lowItems = State.products.filter(p=>status(p)!=='ok');
+
+  return `
+  ${lowItems.length ? `<div class="low-banner">
+    <span>⚠ ${lowItems.length} item(s) at or below reorder level.</span>
+    <button class="btn" data-action="goto-orderslip">Generate Order Slip →</button>
+  </div>` : ''}
+  <h2>Main Stock Inventory</h2>
+  <div class="toolbar">
+    <div class="search-wrap">
+      <input type="text" id="invSearch" placeholder="Search item..." value="${escAttr(invFilter.search)}" style="min-width:200px;">
+      <select id="invCategory">${cats.map(c=>`<option ${c===invFilter.category?'selected':''}>${c}</option>`).join('')}</select>
+      <div>
+        ${['All','ok','low','out'].map(s=>`<span class="pill ${invFilter.statusFilter===s?'active':''}" data-status="${s}">${s==='All'?'All':statusLabel(s)}</span>`).join(' ')}
+      </div>
+    </div>
+    <button class="btn secondary" data-action="add-product">+ Add Item</button>
+  </div>
+  <div style="overflow:auto;max-height:520px;">
+  <table>
+    <thead><tr><th>Item</th><th>Category</th><th class="num">On Hand</th><th class="num">Reorder Lvl</th><th>Status</th><th>Action</th></tr></thead>
+    <tbody>
+    ${list.length===0 ? `<tr><td colspan="6" class="empty">No items match your filters.</td></tr>` : list.map(p=>{
+      const s = status(p);
+      return `<tr>
+        <td>${escHtml(p.name)}</td>
+        <td>${escHtml(p.category)}</td>
+        <td class="num">${p.qty} ${escHtml(p.unit)}</td>
+        <td class="num"><input type="number" min="0" style="width:64px" data-reorder="${p.id}" value="${p.reorder}"></td>
+        <td>${s==='ok' ? `<span class="badge ok">IN STOCK</span>` : `<span class="stamp ${s}">${statusLabel(s)}</span>`}</td>
+        <td><button class="btn secondary" data-quick-adjust="${p.id}" style="padding:5px 10px;font-size:0.72rem;">Adjust</button></td>
+      </tr>`;
+    }).join('')}
+    </tbody>
+  </table>
+  </div>`;
+}
+
+/* =========================================================
+   STOCK IN / OUT FORM
+========================================================= */
+function productOptions(selectedId){
+  const cats = Object.keys(CATEGORY_MAP);
+  return cats.map(cat=>{
+    const opts = State.products.filter(p=>p.category===cat).sort((a,b)=>a.name.localeCompare(b.name))
+      .map(p=>`<option value="${p.id}" ${p.id===selectedId?'selected':''}>${escHtml(p.name)} (on hand: ${p.qty})</option>`).join('');
+    return `<optgroup label="${escHtml(cat)}">${opts}</optgroup>`;
+  }).join('');
+}
+
+function renderStockForm(mode){
+  const title = mode==='in' ? 'Stock In (Receiving)' : 'Stock Out (Issuance / Usage)';
+  const reasons = mode==='in'
+    ? ['Supplier Delivery','Purchase Order','Branch Return','Stock Correction (In)','Other']
+    : ['Sold / Used in Store','Damaged / Spoiled','Expired','Branch Transfer','Stock Correction (Out)','Other'];
+  return `
+  <h2>${title}</h2>
+  <form id="stockForm" data-mode="${mode}">
+    <div class="row">
+      <div class="field" style="flex:2;min-width:240px;">
+        <label>Item</label>
+        <select id="sfProduct" required>${productOptions(null)}</select>
+      </div>
+      <div class="field">
+        <label>Quantity</label>
+        <input type="number" id="sfQty" min="1" value="1" required style="width:110px;">
+      </div>
+      <div class="field" style="flex:1;min-width:200px;">
+        <label>Reason</label>
+        <select id="sfReason">${reasons.map(r=>`<option>${r}</option>`).join('')}</select>
+      </div>
+    </div>
+    <div class="row">
+      <div class="field" style="flex:1;min-width:200px;">
+        <label>Reference # (PO / DR / Note)</label>
+        <input type="text" id="sfRef" placeholder="optional">
+      </div>
+      <div class="field" style="flex:2;min-width:240px;">
+        <label>Remarks</label>
+        <input type="text" id="sfNotes" placeholder="optional">
+      </div>
+    </div>
+    <button type="submit" class="btn">${mode==='in'?'Record Stock In':'Record Stock Out'}</button>
+    <span id="sfMsg" style="margin-left:10px;font-size:0.8rem;color:var(--stamp-red);"></span>
+  </form>`;
+}
+
+/* =========================================================
+   ADJUSTMENT FORM
+========================================================= */
+let prefillAdjustId = null;
+function renderAdjustForm(){
+  const sel = prefillAdjustId;
+  return `
+  <h2>Stock Adjustment (Physical Count Correction)</h2>
+  <p style="font-size:0.82rem;color:var(--coffee-light);">Use this when the actual counted stock doesn't match the system. Enter the true on-hand quantity — the system will log the difference automatically.</p>
+  <form id="adjustForm">
+    <div class="row">
+      <div class="field" style="flex:2;min-width:240px;">
+        <label>Item</label>
+        <select id="adProduct" required>${productOptions(sel)}</select>
+      </div>
+      <div class="field">
+        <label>Actual Counted Qty</label>
+        <input type="number" id="adQty" min="0" required style="width:120px;">
+      </div>
+    </div>
+    <div class="row">
+      <div class="field" style="flex:2;min-width:260px;">
+        <label>Reason for Adjustment</label>
+        <input type="text" id="adReason" placeholder="e.g. Physical count variance, spillage, miscount" required>
+      </div>
+    </div>
+    <button type="submit" class="btn">Save Adjustment</button>
+    <span id="adMsg" style="margin-left:10px;font-size:0.8rem;color:var(--stamp-red);"></span>
+  </form>`;
+}
+
+/* =========================================================
+   ORDER SLIP TAB
+========================================================= */
+let orderSelections = {}; // productId -> qty
+function renderOrderSlipTab(){
+  const lowItems = State.products.filter(p=>status(p)!=='ok').sort((a,b)=>a.qty-b.qty);
+  const allItems = [...State.products].sort((a,b)=>a.name.localeCompare(b.name));
+  return `
+  <h2>Generate Order Slip</h2>
+  <p style="font-size:0.82rem;color:var(--coffee-light);">Items at or below their reorder level are pre-selected. Adjust quantities to order, add extra items if needed, then generate the printable slip.</p>
+  <div class="toolbar">
+    <div></div>
+    <div>
+      <label style="display:inline-flex;align-items:center;gap:6px;font-weight:400;font-size:0.78rem;">
+        <input type="checkbox" id="showAllItems"> show all items (not just low stock)
+      </label>
+    </div>
+  </div>
+  <div class="checklist">
+    <table>
+      <thead><tr><th style="width:34px;"></th><th>Item</th><th class="num">On Hand</th><th class="num">Reorder Lvl</th><th class="num">Order Qty</th></tr></thead>
+      <tbody id="orderRows">
+      ${(document.getElementById('showAllItems')?.checked ? allItems : lowItems).map(rowForOrder).join('') || `<tr><td colspan="5" class="empty">All items are sufficiently stocked. 🎉</td></tr>`}
+      </tbody>
+    </table>
+  </div>
+  <div class="row" style="margin-top:14px;">
+    <div class="field" style="flex:1;min-width:200px;">
+      <label>Prepared By</label>
+      <input type="text" id="slipPreparedBy" placeholder="Staff name">
+    </div>
+    <div class="field" style="flex:1;min-width:200px;">
+      <label>Supplier / Order To</label>
+      <input type="text" id="slipSupplier" placeholder="optional">
+    </div>
+  </div>
+  <button class="btn" id="genSlipBtn">Generate Order Slip</button>`;
+}
+function rowForOrder(p){
+  const s = status(p);
+  const suggested = orderSelections[p.id] ?? (s!=='ok' ? Math.max(p.reorder*2 - p.qty, p.reorder) : 0);
+  const checked = orderSelections[p.id] !== undefined ? orderSelections[p.id] > 0 : s !== 'ok';
+  return `<tr>
+    <td><input type="checkbox" class="orderChk" data-id="${p.id}" ${checked?'checked':''}></td>
+    <td>${escHtml(p.name)} ${s!=='ok' ? `<span class="badge ${s}">${statusLabel(s)}</span>`:''}</td>
+    <td class="num">${p.qty}</td>
+    <td class="num">${p.reorder}</td>
+    <td class="num"><input type="number" min="0" class="orderQty" data-id="${p.id}" value="${suggested}" style="width:70px"></td>
+  </tr>`;
+}
+
+/* =========================================================
+   TRANSMITTAL TAB
+========================================================= */
+let transmittalSelections = {};
+function renderTransmittalTab(){
+  const allItems = [...State.products].sort((a,b)=>a.name.localeCompare(b.name)).filter(p=>p.qty>0);
+  return `
+  <h2>Generate Transmittal Form (Main Stock → Branch)</h2>
+  <p style="font-size:0.82rem;color:var(--coffee-light);">Select the items and quantities being sent to a branch. Confirming will deduct the transmitted quantity from Main Stock and log it as a branch transfer.</p>
+  <div class="row">
+    <div class="field" style="flex:1;min-width:220px;">
+      <label>Destination Branch</label>
+      <select id="trnBranch">
+        ${State.branches.map(b=>`<option>${b}</option>`).join('')}
+        <option value="__other__">Other (type below)</option>
+      </select>
+    </div>
+    <div class="field" style="flex:1;min-width:220px;">
+      <label>Other branch name (if selected above)</label>
+      <input type="text" id="trnBranchOther" placeholder="e.g. Branch 6 - Airport Rd">
+    </div>
+  </div>
+  <div class="toolbar"><div></div><input type="text" id="trnSearch" placeholder="Search item to add..." style="min-width:220px;"></div>
+  <div class="checklist">
+    <table>
+      <thead><tr><th style="width:34px;"></th><th>Item</th><th class="num">On Hand</th><th class="num">Send Qty</th></tr></thead>
+      <tbody id="trnRows">${allItems.map(rowForTransmittal).join('')}</tbody>
+    </table>
+  </div>
+  <div class="row" style="margin-top:14px;">
+    <div class="field" style="flex:1;min-width:200px;">
+      <label>Prepared By</label>
+      <input type="text" id="trnPreparedBy" placeholder="Staff name">
+    </div>
+    <div class="field" style="flex:1;min-width:200px;">
+      <label>Received By (optional)</label>
+      <input type="text" id="trnReceivedBy" placeholder="Branch staff name">
+    </div>
+  </div>
+  <button class="btn" id="genTrnBtn">Generate Transmittal</button>
+  <span id="trnMsg" style="margin-left:10px;font-size:0.8rem;color:var(--stamp-red);"></span>`;
+}
+function rowForTransmittal(p){
+  const checked = !!transmittalSelections[p.id];
+  const qty = transmittalSelections[p.id] || 1;
+  return `<tr data-row="${p.id}">
+    <td><input type="checkbox" class="trnChk" data-id="${p.id}" ${checked?'checked':''}></td>
+    <td>${escHtml(p.name)}</td>
+    <td class="num">${p.qty}</td>
+    <td class="num"><input type="number" min="1" max="${p.qty}" class="trnQty" data-id="${p.id}" value="${qty}" style="width:70px"></td>
+  </tr>`;
+}
+
+/* =========================================================
+   ACTIVITY LOG
+========================================================= */
+function renderLog(){
+  const rows = State.transactions.slice(0,300);
+  return `
+  <h2>Activity Log</h2>
+  <div style="overflow:auto;max-height:560px;">
+  <table>
+    <thead><tr><th>Date</th><th>Type</th><th>Item</th><th class="num">Qty</th><th class="num">Balance After</th><th>Reference</th><th>Remarks</th></tr></thead>
+    <tbody>
+    ${rows.length===0 ? `<tr><td colspan="7" class="empty">No activity yet.</td></tr>` : rows.map(t=>`
+      <tr>
+        <td>${new Date(t.date).toLocaleString('en-PH',{month:'short',day:'2-digit',hour:'2-digit',minute:'2-digit'})}</td>
+        <td><span class="badge ${t.type==='OUT'||t.type==='TRANSFER'?'out':t.type==='IN'?'ok':'low'}">${t.type}</span></td>
+        <td>${escHtml(t.productName||'')}</td>
+        <td class="num">${t.delta>0?'+':''}${t.delta}</td>
+        <td class="num">${t.balanceAfter}</td>
+        <td>${escHtml(t.ref||'—')}</td>
+        <td>${escHtml(t.notes||'—')}</td>
+      </tr>`).join('')}
+    </tbody>
+  </table>
+  </div>`;
+}
+
+/* =========================================================
+   HELPERS
+========================================================= */
+function escHtml(s){ return String(s??'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function escAttr(s){ return escHtml(s); }
+
+/* =========================================================
+   EVENT BINDING
+========================================================= */
+function bindPanelEvents(){
+  // Inventory
+  const invSearch = document.getElementById('invSearch');
+  if(invSearch){
+    invSearch.oninput = (e)=>{ invFilter.search = e.target.value; renderPanel(); preserveFocus('invSearch'); };
+    invSearch.onkeyup = (e)=>{ if(e.key==='Enter'){ invFilter.search=e.target.value; renderPanel(); } };
+  }
+  const invCategory = document.getElementById('invCategory');
+  if(invCategory) invCategory.onchange = (e)=>{ invFilter.category = e.target.value; renderPanel(); };
+  document.querySelectorAll('.pill[data-status]').forEach(p=>{
+    p.onclick = ()=>{ invFilter.statusFilter = p.dataset.status; renderPanel(); };
+  });
+  document.querySelectorAll('[data-reorder]').forEach(inp=>{
+    inp.onchange = async (e)=>{
+      const prod = findProduct(e.target.dataset.reorder);
+      prod.reorder = Math.max(0, parseInt(e.target.value)||0);
+      await saveProducts(); toast('Reorder level updated.'); renderPanel();
+    };
+  });
+  document.querySelectorAll('[data-quick-adjust]').forEach(btn=>{
+    btn.onclick = ()=>{ prefillAdjustId = btn.dataset.quickAdjust; currentTab='adjust'; renderTabs(); renderPanel();
+      const q = findProduct(prefillAdjustId).qty; setTimeout(()=>{ const el=document.getElementById('adQty'); if(el) el.value=q; },0);
+    };
+  });
+  const addBtn = document.querySelector('[data-action="add-product"]');
+  if(addBtn) addBtn.onclick = showAddProductModal;
+  const gotoSlip = document.querySelector('[data-action="goto-orderslip"]');
+  if(gotoSlip) gotoSlip.onclick = ()=>{ currentTab='orderslip'; renderTabs(); renderPanel(); };
+
+  // Stock In/Out form
+  const sf = document.getElementById('stockForm');
+  if(sf) sf.onsubmit = handleStockSubmit;
+
+  // Adjustment form
+  const af = document.getElementById('adjustForm');
+  if(af){
+    const adProd = document.getElementById('adProduct');
+    adProd.onchange = ()=>{ document.getElementById('adQty').value = findProduct(adProd.value).qty; };
+    if(prefillAdjustId && !document.getElementById('adQty').value) document.getElementById('adQty').value = findProduct(prefillAdjustId).qty;
+    af.onsubmit = handleAdjustSubmit;
+  }
+
+  // Order slip
+  const showAll = document.getElementById('showAllItems');
+  if(showAll) showAll.onchange = renderPanel;
+  document.querySelectorAll('.orderChk').forEach(c=>{
+    c.onchange = ()=>{ orderSelections[c.dataset.id] = c.checked ? (parseInt(document.querySelector(`.orderQty[data-id="${c.dataset.id}"]`).value)||1) : 0; };
+  });
+  document.querySelectorAll('.orderQty').forEach(q=>{
+    q.oninput = ()=>{ orderSelections[q.dataset.id] = parseInt(q.value)||0; const chk=document.querySelector(`.orderChk[data-id="${q.dataset.id}"]`); if(chk) chk.checked = orderSelections[q.dataset.id] > 0; };
+  });
+  const genSlip = document.getElementById('genSlipBtn');
+  if(genSlip) genSlip.onclick = generateOrderSlip;
+
+  // Transmittal
+  const trnBranch = document.getElementById('trnBranch');
+  if(trnBranch) trnBranch.onchange = ()=>{ document.getElementById('trnBranchOther').style.display = trnBranch.value==='__other__' ? 'block':'block'; };
+  document.querySelectorAll('.trnChk').forEach(c=>{
+    c.onchange = ()=>{ if(c.checked){ transmittalSelections[c.dataset.id] = parseInt(document.querySelector(`.trnQty[data-id="${c.dataset.id}"]`).value)||1; } else delete transmittalSelections[c.dataset.id]; };
+  });
+  document.querySelectorAll('.trnQty').forEach(q=>{
+    q.oninput = ()=>{ if(transmittalSelections[q.dataset.id]!==undefined) transmittalSelections[q.dataset.id] = parseInt(q.value)||1; };
+  });
+  const trnSearch = document.getElementById('trnSearch');
+  if(trnSearch) trnSearch.oninput = ()=>{
+    const term = trnSearch.value.toLowerCase();
+    document.querySelectorAll('#trnRows tr').forEach(tr=>{
+      const name = tr.children[1].textContent.toLowerCase();
+      tr.style.display = name.includes(term) ? '' : 'none';
+    });
+  };
+  const genTrn = document.getElementById('genTrnBtn');
+  if(genTrn) genTrn.onclick = generateTransmittal;
+}
+
+function preserveFocus(id){ const el=document.getElementById(id); if(el){ el.focus(); const v=el.value; el.value=''; el.value=v; } }
+
+/* =========================================================
+   FORM HANDLERS
+========================================================= */
+async function handleStockSubmit(e){
+  e.preventDefault();
+  const mode = e.target.dataset.mode;
+  const pid = document.getElementById('sfProduct').value;
+  const qty = parseInt(document.getElementById('sfQty').value)||0;
+  const reason = document.getElementById('sfReason').value;
+  const ref = document.getElementById('sfRef').value.trim();
+  const notes = document.getElementById('sfNotes').value.trim();
+  const msg = document.getElementById('sfMsg');
+  const prod = findProduct(pid);
+  if(qty<=0){ msg.textContent='Enter a quantity greater than zero.'; return; }
+  if(mode==='out' && qty>prod.qty){ msg.textContent=`Only ${prod.qty} ${prod.unit} on hand — cannot remove ${qty}.`; return; }
+  prod.qty += (mode==='in' ? qty : -qty);
+  await saveProducts();
+  await logTransaction({ type: mode==='in'?'IN':'OUT', productId:pid, productName:prod.name, delta: mode==='in'?qty:-qty, balanceAfter: prod.qty, ref: ref || reason, notes: notes || reason });
+  toast(`${mode==='in'?'Stock in':'Stock out'} recorded for ${prod.name}.`);
+  e.target.reset();
+  document.getElementById('sfQty').value = 1;
+  renderPanel();
+}
+
+async function handleAdjustSubmit(e){
+  e.preventDefault();
+  const pid = document.getElementById('adProduct').value;
+  const newQty = parseInt(document.getElementById('adQty').value);
+  const reason = document.getElementById('adReason').value.trim();
+  const msg = document.getElementById('adMsg');
+  if(isNaN(newQty) || newQty<0){ msg.textContent='Enter a valid quantity (0 or more).'; return; }
+  if(!reason){ msg.textContent='Reason is required for adjustments.'; return; }
+  const prod = findProduct(pid);
+  const delta = newQty - prod.qty;
+  prod.qty = newQty;
+  await saveProducts();
+  await logTransaction({ type:'ADJUST', productId:pid, productName:prod.name, delta, balanceAfter:prod.qty, ref:'Physical Count', notes:reason });
+  toast(`Adjustment saved for ${prod.name} (${delta>=0?'+':''}${delta}).`);
+  prefillAdjustId = null;
+  e.target.reset();
+  renderPanel();
+}
+
+/* =========================================================
+   ORDER SLIP GENERATION
+========================================================= */
+async function generateOrderSlip(){
+  const items = Object.entries(orderSelections).filter(([id,q])=>q>0).map(([id,q])=>({ product: findProduct(id), qty:q })).filter(x=>x.product);
+  if(items.length===0){ toast('Select at least one item with an order quantity.'); return; }
+  const preparedBy = document.getElementById('slipPreparedBy').value.trim() || '_____________';
+  const supplier = document.getElementById('slipSupplier').value.trim() || '_____________';
+  const slipNo = `ORD-${todayCompact()}-${String(State.counters.slip).padStart(3,'0')}`;
+  State.counters.slip++;
+  await saveCounters();
+
+  const html = `
+    <div class="doc-preview">
+      <div class="doc-head">
+        <div><h3>Purchase / Order Slip</h3><div style="font-size:0.78rem;color:var(--coffee-light);">Main Stock Replenishment Request</div></div>
+        <div class="doc-meta">
+          <div><strong>Slip No:</strong> ${slipNo}</div>
+          <div><strong>Date:</strong> ${nowStr()}</div>
+          <div><strong>Order To:</strong> ${escHtml(supplier)}</div>
+        </div>
+      </div>
+      <table>
+        <thead><tr><th>#</th><th>Item</th><th class="num">On Hand</th><th class="num">Reorder Lvl</th><th class="num">Order Qty</th></tr></thead>
+        <tbody>
+        ${items.map((it,i)=>`<tr><td>${i+1}</td><td>${escHtml(it.product.name)}</td><td class="num">${it.product.qty}</td><td class="num">${it.product.reorder}</td><td class="num">${it.qty} ${escHtml(it.product.unit)}</td></tr>`).join('')}
+        </tbody>
+      </table>
+      <div class="sign-row">
+        <div class="sign-block"><div class="sign-line">Prepared By — ${escHtml(preparedBy)}</div></div>
+        <div class="sign-block"><div class="sign-line">Approved By</div></div>
+        <div class="sign-block"><div class="sign-line">Received By (Supplier)</div></div>
+      </div>
+    </div>`;
+  showDocument(html, slipNo, 'orderslip');
+}
+
+/* =========================================================
+   TRANSMITTAL GENERATION
+========================================================= */
+async function generateTransmittal(){
+  const msg = document.getElementById('trnMsg');
+  const branchSel = document.getElementById('trnBranch').value;
+  const branch = branchSel==='__other__' ? document.getElementById('trnBranchOther').value.trim() : branchSel;
+  if(!branch){ msg.textContent='Please provide a destination branch.'; return; }
+  const items = Object.entries(transmittalSelections).map(([id,q])=>({ product: findProduct(id), qty:q })).filter(x=>x.product && x.qty>0);
+  if(items.length===0){ msg.textContent='Select at least one item to transmit.'; return; }
+  for(const it of items){ if(it.qty > it.product.qty){ msg.textContent=`${it.product.name}: only ${it.product.qty} on hand.`; return; } }
+  msg.textContent='';
+
+  const preparedBy = document.getElementById('trnPreparedBy').value.trim() || '_____________';
+  const receivedBy = document.getElementById('trnReceivedBy').value.trim() || '_____________';
+  const trnNo = `TRN-${todayCompact()}-${String(State.counters.trans).padStart(3,'0')}`;
+  State.counters.trans++;
+  await saveCounters();
+
+  // Deduct stock and log
+  for(const it of items){
+    it.product.qty -= it.qty;
+  }
+  await saveProducts();
+  for(const it of items){
+    await logTransaction({ type:'TRANSFER', productId:it.product.id, productName:it.product.name, delta:-it.qty, balanceAfter:it.product.qty, ref:trnNo, notes:`To ${branch}` });
+  }
+  transmittalSelections = {};
+
+  const html = `
+    <div class="doc-preview">
+      <div class="doc-head">
+        <div><h3>Stock Transmittal Form</h3><div style="font-size:0.78rem;color:var(--coffee-light);">Main Stock → Branch Transfer</div></div>
+        <div class="doc-meta">
+          <div><strong>Transmittal No:</strong> ${trnNo}</div>
+          <div><strong>Date:</strong> ${nowStr()}</div>
+          <div><strong>From:</strong> Main Stock</div>
+          <div><strong>To:</strong> ${escHtml(branch)}</div>
+        </div>
+      </div>
+      <table>
+        <thead><tr><th>#</th><th>Item</th><th class="num">Qty Sent</th><th>Unit</th></tr></thead>
+        <tbody>
+        ${items.map((it,i)=>`<tr><td>${i+1}</td><td>${escHtml(it.product.name)}</td><td class="num">${it.qty}</td><td>${escHtml(it.product.unit)}</td></tr>`).join('')}
+        </tbody>
+      </table>
+      <div class="sign-row">
+        <div class="sign-block"><div class="sign-line">Released By — ${escHtml(preparedBy)}</div></div>
+        <div class="sign-block"><div class="sign-line">Checked By</div></div>
+        <div class="sign-block"><div class="sign-line">Received By — ${escHtml(receivedBy)}</div></div>
+      </div>
+    </div>`;
+  toast(`Transmittal ${trnNo} generated. Stock deducted.`);
+  showDocument(html, trnNo, 'transmittal');
+  renderPanel();
+}
+
+/* =========================================================
+   DOCUMENT PREVIEW / PRINT / PDF
+========================================================= */
+function showDocument(html, docNo, kind){
+  const host = document.getElementById('panelHost');
+  const wrap = document.createElement('div');
+  wrap.innerHTML = html + `
+    <div class="row" style="margin-top:16px;">
+      <button class="btn" id="printDocBtn">🖨 Print</button>
+      <button class="btn secondary" id="pdfDocBtn">⬇ Download PDF</button>
+    </div>`;
+  host.appendChild(wrap);
+  document.getElementById('printArea').innerHTML = html;
+  document.getElementById('printDocBtn').onclick = ()=> window.print();
+  document.getElementById('pdfDocBtn').onclick = ()=> downloadAsPdf(docNo);
+  wrap.scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+async function downloadAsPdf(docNo){
+  toast('Preparing PDF…');
+  const area = document.getElementById('printArea');
+  area.style.display = 'block';
+  const canvas = await html2canvas(area, { scale:2, backgroundColor:'#ffffff' });
+  area.style.display = 'none';
+  const imgData = canvas.toDataURL('image/png');
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF({ orientation:'portrait', unit:'pt', format:'a4' });
+  const pageWidth = pdf.internal.pageSize.getWidth();
+  const imgW = pageWidth - 60;
+  const imgH = canvas.height * (imgW / canvas.width);
+  pdf.addImage(imgData, 'PNG', 30, 30, imgW, imgH);
+  pdf.save(`${docNo}.pdf`);
+}
+
+/* =========================================================
+   ADD PRODUCT MODAL
+========================================================= */
+function showAddProductModal(){
+  const host = document.getElementById('modalHost');
+  const cats = Object.keys(CATEGORY_MAP);
+  host.innerHTML = `
+    <div class="modal-bg" id="modalBg">
+      <div class="modal">
+        <h3>Add New Item</h3>
+        <div class="field" style="margin-bottom:10px;">
+          <label>Item Name</label>
+          <input type="text" id="npName" placeholder="e.g. NEW SYRUP FLAVOR">
+        </div>
+        <div class="field" style="margin-bottom:10px;">
+          <label>Category</label>
+          <select id="npCategory">${cats.map(c=>`<option>${c}</option>`).join('')}<option>General</option></select>
+        </div>
+        <div class="row">
+          <div class="field"><label>Unit</label><input type="text" id="npUnit" value="pcs" style="width:90px;"></div>
+          <div class="field"><label>Starting Qty</label><input type="number" id="npQty" value="0" min="0" style="width:100px;"></div>
+          <div class="field"><label>Reorder Lvl</label><input type="number" id="npReorder" value="10" min="0" style="width:100px;"></div>
+        </div>
+        <div class="row" style="justify-content:flex-end;margin-top:10px;">
+          <button class="btn secondary" id="npCancel">Cancel</button>
+          <button class="btn" id="npSave">Add Item</button>
+        </div>
+      </div>
+    </div>`;
+  document.getElementById('npCancel').onclick = ()=> host.innerHTML='';
+  document.getElementById('modalBg').onclick = (e)=>{ if(e.target.id==='modalBg') host.innerHTML=''; };
+  document.getElementById('npSave').onclick = async ()=>{
+    const name = document.getElementById('npName').value.trim();
+    if(!name){ toast('Item name is required.'); return; }
+    const cat = document.getElementById('npCategory').value;
+    const unit = document.getElementById('npUnit').value.trim() || 'pcs';
+    const qty = parseInt(document.getElementById('npQty').value)||0;
+    const reorder = parseInt(document.getElementById('npReorder').value)||10;
+    const id = uid('P');
+    State.products.push({ id, name, category:cat, unit, qty, reorder });
+    await saveProducts();
+    if(qty>0) await logTransaction({ type:'IN', productId:id, productName:name, delta:qty, balanceAfter:qty, ref:'New Item Setup', notes:'Initial stock on add' });
+    host.innerHTML='';
+    toast(`${name} added to inventory.`);
+    renderPanel();
+  };
+}
+
+/* =========================================================
+   CLOCK
+========================================================= */
+function tickClock(){ document.getElementById('clock').textContent = new Date().toLocaleString('en-PH',{weekday:'short',year:'numeric',month:'short',day:'2-digit',hour:'2-digit',minute:'2-digit'}); }
+
+/* =========================================================
+   INIT
+========================================================= */
+(async function init(){
+  await loadAll();
+  renderTabs();
+  renderPanel();
+  tickClock();
+  setInterval(tickClock, 30000);
+})();
+</script>
+</body>
+</html>
